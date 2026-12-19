@@ -5,12 +5,11 @@
     "appearance": "dark"
   },
   "features": {
-    "machines": true,
     "pinned": true,
     "working": true,
     "detailsSubheader": true
   },
-  "machineThreadIds": [],
+  "sections": [],
   "projects": [
     {
       "name": "my-app",
@@ -30,7 +29,10 @@
     },
     {
       "name": "design-system",
-      "match": [" design-system", "/ds"],
+      "match": [
+        " design-system",
+        "/ds"
+      ],
       "dark": {
         "bg": "#141218",
         "fg": "#f4f2f7",

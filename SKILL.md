@@ -1,6 +1,6 @@
 ---
 name: t3-project-themes
-description: Give each project in T3 Code its own colors and icon, and restyle T3 Code's chat header, sidebar sections and thread-details card, through a generated custom theme. Use when the user asks to theme or restyle T3 Code, color a project, add a project icon or watermark, frame pinned machine/controller threads, pin the Working section, move the details card into a subheader, or publish the theme. Not for the T3 Code mobile app, which does not use themes.
+description: Give each project in T3 Code its own colors and icon, and restyle T3 Code's chat header, sidebar sections and thread-details card, through a generated custom theme. Use when the user asks to theme or restyle T3 Code, color a project, add a project icon or watermark, group pinned threads into labelled sidebar sections, pin the Working section, move the details card into a subheader, or publish the theme. Not for the T3 Code mobile app, which does not use themes.
 ---
 
 # T3 Code project themes
@@ -34,12 +34,13 @@ project costs roughly 1–3k (more with a raster icon or a backdrop). Keep icons
   "themeId": "project-accents",          // id published under ~/.t3/userdata/themes/
   "theme": { "name": "Project Accents", "appearance": "dark" },  // other top-level theme keys
   "features": {
-    "machines": true,          // frame pinned threads listed in machineThreadIds as a sticky-top MACHINES box
-    "pinned": true,            // frame the other pinned threads as a PINNED box
+    "pinned": true,            // frame pinned threads that are in no section as a PINNED box
     "working": true,           // sticky-bottom Working box in the sidebar
     "detailsSubheader": true   // inline thread-details card becomes a wrapping chip bar under the chat header
   },
-  "machineThreadIds": ["<thread id>"],   // ids of pinned threads to put in MACHINES
+  "sections": [                          // optional labelled boxes for chosen pinned threads (see below)
+    { "label": "ON CALL", "threadIds": ["<thread id>"], "color": "#f43f5e", "sticky": true }
+  ],
   "projects": [
     {
       "name": "my-app",                  // project title as shown at the end of the chat breadcrumb
@@ -60,8 +61,35 @@ and optionally `primaryFg`, `toolbar`, `grid` (dot grid in header), `watermarkOp
 With `color`, `dark`/`light` partially override the derived values. The build enforces
 contrast (fg/bg ≥ 10:1, primary text ≥ 4.5:1) by nudging `primary`/`primaryFg`.
 
-Finding a thread id for `machineThreadIds`: the sidebar row's `data-thread-item` attribute
-ends with it; T3's thread tools (`t3_thread_list`) also list ids.
+## Sidebar sections
+
+A section is a labelled box around pinned threads you choose; it sits where those threads
+sit in the pinned list. Use one
+for any group the user keeps returning to: machine or controller threads, on-call, a
+release, a review queue. Ask the user what the group is and which threads belong in it;
+don't assume they have controller threads.
+
+```json
+{ "label": "ON CALL", "threadIds": ["<id>", "<id>"], "color": "#f43f5e", "sticky": true }
+```
+
+- `label`: text at the top of the box; short and uppercase reads best.
+- `threadIds`: the threads in the box. **They must be pinned in T3 Code**: sections only
+  restyle pinned rows. Rows only join into one box when they sit next to each other in the
+  pinned list, so pin a section's threads one after another; if they are split up, each part gets
+  its own box.
+- `color`: one hex color for the box. Dark and light shades are worked out from it.
+  Default: pale yellow. For exact shades, give `dark` and/or `light` objects with any of
+  `bg`, `border`, `divider`, `label` (CSS colors).
+- `sticky`: keep the box at the top of the sidebar while the list scrolls. Only one section can
+  be sticky (the first that asks); the others scroll with the list. A sticky box holds up to 5
+  threads.
+
+To find thread ids: the sidebar row's `data-thread-item` attribute ends with it, and T3's
+thread tools (`t3_thread_list`, `t3_thread_search`) list ids by title. Confirm with the user
+which threads they mean before adding them.
+
+To remove a section, delete it from `sections`; its threads go back into PINNED.
 
 ## How the CSS is scoped (read before changing t3theme.py)
 

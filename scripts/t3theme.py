@@ -289,8 +289,23 @@ def fmt_match(matches: list[str]) -> str:
     return ":is(" + ",".join(f'[aria-label$="{m}"]' for m in matches) + ")"
 
 
+def normalize_section(sec: dict, index: int) -> dict:
+    """Sidebar section: {"label", "threadIds", "color"?, "sticky"?, "dark"?, "light"?} -> CSS-ready dict."""
+    c = sec.get("color", "#fef08a")
+    lc = mix(c, "#000000", 0.45)
+    dark = {"bg": f"color-mix(in srgb,{c} 8.5%,var(--sidebar,#141216))", "border": rgba(c, .22),
+            "divider": rgba(c, .10), "label": rgba(mix(c, "#ffffff", 0.5), .65)}
+    light = {"bg": f"color-mix(in srgb,{mix(c, '#ffffff', 0.75)} 62%,var(--sidebar,#f4f4f5))", "border": rgba(lc, .24),
+             "divider": rgba(lc, .11), "label": rgba(mix(c, "#000000", 0.6), .68)}
+    dark.update(sec.get("dark", {}))
+    light.update(sec.get("light", {}))
+    label = re.sub(r'["\\]', "", sec.get("label", "SECTION"))
+    return {"label": label, "ids": list(sec.get("threadIds", [])), "sticky": bool(sec.get("sticky", False)),
+            "dark": dark, "light": light, "v": f"sec{index}"}
+
+
 def build(config: dict, base_dir: str) -> str:
-    features = {"machines": True, "pinned": True, "working": True, "detailsSubheader": True}
+    features = {"pinned": True, "working": True, "detailsSubheader": True}
     features.update(config.get("features", {}))
     PROJECTS = [normalize_project(p, base_dir) for p in config.get("projects", [])]
     if not PROJECTS:
@@ -440,72 +455,86 @@ def build(config: dict, base_dir: str) -> str:
                 )
         chunks.append(block + "}\n")
 
-    # Sidebar: frame pinned machine Controller threads (MACHINES, sticky top) and other pinned threads (PINNED)
-    ctrl_ids = config.get("machineThreadIds", []) if features["machines"] else []
-    id_list = ",".join(f'[data-thread-item$="{cid}"]' for cid in ctrl_ids) or "#__none__"
-    c_li = f'li[data-sidebar-section="pinned"]:is({id_list})'
-    c_sel = f'[data-slot="sidebar"] ul[role="presentation"]>{c_li}'
-    p_li = f'li[data-sidebar-section="pinned"]:not({id_list})' if ctrl_ids else 'li[data-sidebar-section="pinned"]'
-    p_sel = f'[data-slot="sidebar"] ul[role="presentation"]>{p_li}'
-    c_sticky = "".join(
-        f"&:nth-child({k} of {c_li}){{top:calc(24px + var(--crh)*{k-1})!important;}}"
-        for k in range(2, 6)
+    # Sidebar: custom sections (labelled frames around chosen pinned threads; one may be sticky at the top)
+    # and a PINNED frame around the remaining pinned threads.
+    sections = [normalize_section(sec, i) for i, sec in enumerate(config.get("sections", []))]
+    sections = [sec for sec in sections if sec["ids"]]
+    sticky_done = False
+    for sec in sections:
+        sec["sticky"] = sec["sticky"] and not sticky_done
+        sticky_done = sticky_done or sec["sticky"]
+    all_ids = [i for sec in sections for i in sec["ids"]]
+    any_section = ",".join(f'[data-thread-item$="{cid}"]' for cid in all_ids)
+    p_li = f'li[data-sidebar-section="pinned"]:not({any_section})' if all_ids else 'li[data-sidebar-section="pinned"]'
+
+    sidebar_vars = (
+        '.dark [data-slot="sidebar"]{--crh:60px;--cf-sh:0 2px 8px rgb(0 0 0/.28);--cf-bsh:0 8px 18px rgb(0 0 0/.38);'
+        '--pf-bg:rgb(255 255 255/.04);--pf-bd:rgb(255 255 255/.14);--pf-div:rgb(255 255 255/.075);--pf-lbl:rgb(255 255 255/.50);'
+        + "".join(f'--{sec["v"]}-bg:{sec["dark"]["bg"]};--{sec["v"]}-bd:{sec["dark"]["border"]};'
+                  f'--{sec["v"]}-div:{sec["dark"]["divider"]};--{sec["v"]}-lbl:{sec["dark"]["label"]};' for sec in sections)
+        + "}\n"
+        ':root:not(.dark) [data-slot="sidebar"]{--crh:60px;--cf-sh:0 1px 4px rgb(0 0 0/.07);--cf-bsh:0 6px 14px rgb(0 0 0/.09);'
+        '--pf-bg:rgb(0 0 0/.03);--pf-bd:rgb(0 0 0/.13);--pf-div:rgb(0 0 0/.065);--pf-lbl:rgb(0 0 0/.50);'
+        + "".join(f'--{sec["v"]}-bg:{sec["light"]["bg"]};--{sec["v"]}-bd:{sec["light"]["border"]};'
+                  f'--{sec["v"]}-div:{sec["light"]["divider"]};--{sec["v"]}-lbl:{sec["light"]["label"]};' for sec in sections)
+        + "}\n"
     )
-    sidebar_controllers = (
-        '.dark [data-slot="sidebar"]{--crh:60px;--cf-bg:color-mix(in srgb,#fef08a 8.5%,var(--sidebar,#141216));'
-        '--cf-bd:rgb(254 240 138/.22);--cf-div:rgb(254 240 138/.10);--cf-lbl:rgb(254 243 199/.65);'
-        '--cf-sh:0 2px 8px rgb(0 0 0/.28);--cf-bsh:0 8px 18px rgb(0 0 0/.38);'
-        '--pf-bg:rgb(255 255 255/.04);--pf-bd:rgb(255 255 255/.14);--pf-div:rgb(255 255 255/.075);--pf-lbl:rgb(255 255 255/.50);}\n'
-        ':root:not(.dark) [data-slot="sidebar"]{--crh:60px;--cf-bg:color-mix(in srgb,#fef9c3 62%,var(--sidebar,#f4f4f5));'
-        '--cf-bd:rgb(202 138 4/.24);--cf-div:rgb(202 138 4/.11);--cf-lbl:rgb(133 77 14/.68);'
-        '--cf-sh:0 1px 4px rgb(0 0 0/.07);--cf-bsh:0 6px 14px rgb(0 0 0/.09);'
-        '--pf-bg:rgb(0 0 0/.03);--pf-bd:rgb(0 0 0/.13);--pf-div:rgb(0 0 0/.065);--pf-lbl:rgb(0 0 0/.50);}\n'
-        '[data-slot="sidebar"] ul[role="presentation"]{\n'
-    )
-    machines_block = (
-        f"  &>{c_li}{{"
-        "position:sticky!important;top:2px!important;z-index:16!important;"
-        "content-visibility:visible!important;contain:none!important;"
-        "box-sizing:border-box!important;height:calc(var(--crh) + 22px)!important;"
-        "display:flex!important;align-items:center!important;"
-        "background:var(--cf-bg)!important;border:1px solid var(--cf-bd)!important;border-radius:12px!important;"
-        "padding:24px 4px 4px!important;margin:2px 0 10px!important;"
-        "box-shadow:0 -6px 0 var(--sidebar),var(--cf-bsh)!important;"
-        '&::before{content:"MACHINES"!important;position:absolute!important;top:7px!important;left:12px!important;'
-        "font-size:10px!important;font-weight:600!important;letter-spacing:.08em!important;line-height:1!important;"
-        "color:var(--cf-lbl)!important;pointer-events:none!important;user-select:none!important;}"
-        f"&:has(+{c_li}){{border-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;"
-        "padding-bottom:2px!important;margin-bottom:0!important;box-shadow:0 -6px 0 var(--sidebar)!important;}"
-        f"&+{c_li}{{height:var(--crh)!important;z-index:15!important;border-top:1px solid var(--cf-div)!important;"
-        "border-top-left-radius:0!important;border-top-right-radius:0!important;padding-top:2px!important;"
-        "margin-top:-1px!important;box-shadow:var(--cf-bsh)!important;}"
-        f"&+{c_li}::before{{content:none!important;display:none!important;}}"
-        f"&+{c_li}:has(+{c_li}){{box-shadow:none!important;}}"
-        f"{c_sticky}"
-        "&>[data-sidebar-row]{border-radius:7px!important;width:100%!important;}}\n"
-    )
-    pinned_block = (
-        f"  &>{p_li}{{"
-        "position:relative!important;background:var(--pf-bg)!important;"
-        "border:1px solid var(--pf-bd)!important;border-radius:12px!important;"
-        "padding:24px 4px 4px!important;margin:0 0 12px!important;box-shadow:var(--cf-sh)!important;"
-        '&::before{content:"PINNED"!important;position:absolute!important;top:7px!important;left:12px!important;'
-        "font-size:10px!important;font-weight:600!important;letter-spacing:.08em!important;line-height:1!important;"
-        "color:var(--pf-lbl)!important;pointer-events:none!important;user-select:none!important;}"
-        f"&+{p_li}{{border-top:1px solid var(--pf-div)!important;border-top-left-radius:0!important;border-top-right-radius:0!important;"
-        "padding-top:2px!important;margin-top:-1px!important;}"
-        f"&+{p_li}::before{{content:none!important;display:none!important;}}"
-        f"&:has(+{p_li}){{border-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;"
-        "padding-bottom:2px!important;margin-bottom:0!important;box-shadow:none!important;}"
-        "&>[data-sidebar-row]{border-radius:7px!important;}}\n"
-    )
-    if ctrl_ids or features["pinned"]:
-        chunks.append(
-            sidebar_controllers
-            + (machines_block if ctrl_ids else "")
-            + (pinned_block if features["pinned"] else "")
-            + "}\n"
+
+    def label_rule(text: str, v: str) -> str:
+        return (
+            f'&::before{{content:"{text}"!important;position:absolute!important;top:7px!important;left:12px!important;'
+            "font-size:10px!important;font-weight:600!important;letter-spacing:.08em!important;line-height:1!important;"
+            f"color:var(--{v}-lbl)!important;pointer-events:none!important;user-select:none!important;}}"
         )
+
+    def sticky_frame(li: str, label: str, v: str) -> str:
+        offsets = "".join(
+            f"&:nth-child({k} of {li}){{top:calc(24px + var(--crh)*{k-1})!important;}}" for k in range(2, 6)
+        )
+        return (
+            f"  &>{li}{{"
+            "position:sticky!important;top:2px!important;z-index:16!important;"
+            "content-visibility:visible!important;contain:none!important;"
+            "box-sizing:border-box!important;height:calc(var(--crh) + 22px)!important;"
+            "display:flex!important;align-items:center!important;"
+            f"background:var(--{v}-bg)!important;border:1px solid var(--{v}-bd)!important;border-radius:12px!important;"
+            "padding:24px 4px 4px!important;margin:2px 0 10px!important;"
+            "box-shadow:0 -6px 0 var(--sidebar),var(--cf-bsh)!important;"
+            + label_rule(label, v)
+            + f"&:has(+{li}){{border-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;"
+            "padding-bottom:2px!important;margin-bottom:0!important;box-shadow:0 -6px 0 var(--sidebar)!important;}"
+            f"&+{li}{{height:var(--crh)!important;z-index:15!important;border-top:1px solid var(--{v}-div)!important;"
+            "border-top-left-radius:0!important;border-top-right-radius:0!important;padding-top:2px!important;"
+            "margin-top:-1px!important;box-shadow:var(--cf-bsh)!important;}"
+            f"&+{li}::before{{content:none!important;display:none!important;}}"
+            f"&+{li}:has(+{li}){{box-shadow:none!important;}}"
+            f"{offsets}"
+            "&>[data-sidebar-row]{border-radius:7px!important;width:100%!important;}}\n"
+        )
+
+    def plain_frame(li: str, label: str, v: str) -> str:
+        return (
+            f"  &>{li}{{"
+            f"position:relative!important;background:var(--{v}-bg)!important;"
+            f"border:1px solid var(--{v}-bd)!important;border-radius:12px!important;"
+            "padding:24px 4px 4px!important;margin:0 0 12px!important;box-shadow:var(--cf-sh)!important;"
+            + label_rule(label, v)
+            + f"&+{li}{{border-top:1px solid var(--{v}-div)!important;border-top-left-radius:0!important;border-top-right-radius:0!important;"
+            "padding-top:2px!important;margin-top:-1px!important;}"
+            f"&+{li}::before{{content:none!important;display:none!important;}}"
+            f"&:has(+{li}){{border-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;"
+            "padding-bottom:2px!important;margin-bottom:0!important;box-shadow:none!important;}"
+            "&>[data-sidebar-row]{border-radius:7px!important;}}\n"
+        )
+
+    frames = ""
+    for sec in sections:
+        li = 'li[data-sidebar-section="pinned"]:is(' + ",".join(f'[data-thread-item$="{cid}"]' for cid in sec["ids"]) + ")"
+        frames += (sticky_frame if sec["sticky"] else plain_frame)(li, sec["label"], sec["v"])
+    if features["pinned"]:
+        frames += plain_frame(p_li, "PINNED", "pf")
+    # --cf-sh/--cf-bsh are also used by the Working frame, so the vars are always emitted
+    chunks.append(sidebar_vars + (f'[data-slot="sidebar"] ul[role="presentation"]{{\n{frames}}}\n' if frames else ""))
 
     # Sidebar: subtle left-to-right gradient on thread rows of projects with `sidebarTint`
     sidebar_rows = ""

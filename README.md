@@ -10,9 +10,9 @@ What the theme does:
   conversation, composer colors and an icon in the breadcrumb. Dark and light mode both.
   The sidebar, right panel and terminal stay on the base look.
 - **Optional watermark.** A large faded copy of the project icon behind the conversation.
-- **Sidebar boxes (optional).** Pinned "machine" threads in a sticky **MACHINES** box at the
-  top, other pinned threads in a **PINNED** box, and running threads in a sticky
-  **Working** box at the bottom.
+- **Sidebar boxes (optional).** Your own labelled sections for pinned threads (for example
+  **ON CALL** or **MACHINES**; one can stay at the top while you scroll), the other pinned
+  threads in a **PINNED** box, and running threads in a **Working** box that stays at the bottom.
 - **Details subheader (optional).** The thread details card moves from its own right-hand
   column into a wrapping row of chips under the chat header, which gives the chat more width.
 
@@ -46,7 +46,7 @@ The smallest project entry is a name and a color:
 ```
 
 `name` is the project title as T3 Code shows it at the end of the chat breadcrumb. See
-[SKILL.md](SKILL.md) for every field (icons, watermark, sidebar tint, full palettes, features)
+[SKILL.md](SKILL.md) for every field (icons, watermark, sidebar tint, full palettes, sidebar sections, features)
 and [examples/config.example.json](examples/config.example.json) for a working config.
 
 ## Notes
