@@ -1,0 +1,52 @@
+{
+  "themeId": "project-accents",
+  "theme": {
+    "name": "Project Accents",
+    "appearance": "dark"
+  },
+  "features": {
+    "machines": true,
+    "pinned": true,
+    "working": true,
+    "detailsSubheader": true
+  },
+  "machineThreadIds": [],
+  "projects": [
+    {
+      "name": "my-app",
+      "color": "#7c3aed",
+      "icon": "icons/rocket.svg",
+      "backdrop": true,
+      "sidebarTint": true
+    },
+    {
+      "name": "api-server",
+      "color": "#10b981"
+    },
+    {
+      "name": "acme/website",
+      "color": "#f97316",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#431407\"/><path d=\"M14 46 32 14l18 32z\" fill=\"#fb923c\"/></svg>"
+    },
+    {
+      "name": "design-system",
+      "match": [" design-system", "/ds"],
+      "dark": {
+        "bg": "#141218",
+        "fg": "#f4f2f7",
+        "primary": "#f472b6",
+        "g1": "#f472b6",
+        "g2": "#60a5fa",
+        "stripe": "linear-gradient(90deg,#f472b6 0%,#60a5fa 100%)"
+      },
+      "light": {
+        "bg": "#fbf9fc",
+        "fg": "#18151c",
+        "primary": "#be185d",
+        "g1": "#f472b6",
+        "g2": "#2563eb",
+        "stripe": "linear-gradient(90deg,#be185d 0%,#2563eb 100%)"
+      }
+    }
+  ]
+}
