@@ -181,6 +181,13 @@ def backdrop_uri(icon_uri: str, o1: str, o2: str) -> str:
     """Wrap any icon in a 240x240 SVG with a diagonal fade mask (big faint watermark)."""
     m = re.match(r'url\("?(data:[^")]+)"?\)', icon_uri)
     href = m.group(1) if m else icon_uri
+    svg = re.match(r"data:image/svg\+xml;base64,(.+)", href)
+    if svg:
+        # Inline SVG icons as nested <svg> instead of a second base64 layer (saves ~1/3 of the bytes)
+        raw = base64.b64decode(svg.group(1)).decode("utf-8")
+        body = re.sub(r"^<svg", '<svg x="8" y="8" width="224" height="224"', raw.strip(), count=1)
+    else:
+        body = f'<image href="{href}" x="8" y="8" width="224" height="224"/>'
     return svg_uri(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">'
         '<defs><linearGradient id="lm" x1="15%" y1="0%" x2="90%" y2="100%">'
@@ -188,7 +195,7 @@ def backdrop_uri(icon_uri: str, o1: str, o2: str) -> str:
         f'<stop offset="65%" stop-color="#fff" stop-opacity="{o2}"/>'
         '<stop offset="100%" stop-color="#fff" stop-opacity=".03"/>'
         '</linearGradient><mask id="m"><rect width="240" height="240" fill="url(#lm)"/></mask></defs>'
-        f'<g mask="url(#m)"><image href="{href}" x="8" y="8" width="224" height="224"/></g>'
+        f'<g mask="url(#m)">{body}</g>'
         "</svg>"
     )
 
@@ -243,7 +250,18 @@ def normalize_project(p: dict, base_dir: str) -> dict:
         if bd is True:
             bd = {}
         size = bd.get("size", "min(42vw,380px)")
-        src = image_data_uri(bd["icon"], base_dir) if bd.get("icon") else icon
+        if bd.get("icon"):
+            src = image_data_uri(bd["icon"], base_dir)
+        elif p.get("icon"):
+            src = icon
+        else:
+            # No icon: watermark the bare letter, not the filled tile (a tile reads as a heavy block)
+            letter = (re.sub(r"[^A-Za-z0-9]", "", name.split("/")[-1]) or "?")[0].upper()
+            src = svg_uri(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+                f'<text x="32" y="52" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" '
+                f'font-size="60" font-weight="800" fill="{dark["g1"]}">{letter}</text></svg>'
+            )
         out["backdrop"] = {}
         for mode, spec, defaults in (("dark", dark, (".14", ".055")), ("light", light, (".12", ".045"))):
             m = bd.get(mode, {})
@@ -405,20 +423,22 @@ def build(config: dict, base_dir: str) -> str:
         col = f"[data-chat-column]:has(>[data-chat-header] nav ol>li:first-child {btn})"
         dk = "".join(f"{k}:{v};" for k, v in p["dark"].items())
         lt = "".join(f"{k}:{v};" for k, v in p["light"].items())
-        chunks.append(f"{col}{{--ic:{p['icon']};}}\n.dark {col}{{{dk}}}\n:root:not(.dark) {col}{{{lt}}}\n")
+        # One selector per project; mode rules nested with `.dark &` / `:root:not(.dark) &`
+        block = f"{col}{{--ic:{p['icon']};.dark &{{{dk}}}:root:not(.dark) &{{{lt}}}"
         if "backdrop" in p:
-            for mode, prefix in (("dark", ".dark "), ("light", ":root:not(.dark) ")):
-                uri, rg1, rg2, sz = p["backdrop"][mode]
-                chunks.append(
-                    f'{prefix}{col} [data-workspace-area="conversation"]{{'
+            for mode, prefix in (("dark", ".dark "), (":root:not(.dark) ", ":root:not(.dark) ")):
+                uri, rg1, rg2, sz = p["backdrop"]["dark" if mode == "dark" else "light"]
+                block += (
+                    f'{prefix}& [data-workspace-area="conversation"]{{'
                     f"background-color:var(--background)!important;"
                     f"background-image:{uri},"
                     f"radial-gradient(680px 520px at 88% 72%,{rg1},transparent 70%),"
                     f"radial-gradient(520px 380px at 12% 18%,{rg2},transparent 72%)!important;"
                     f"background-repeat:no-repeat!important;"
                     f"background-position:right 24px bottom 24px,center,center!important;"
-                    f"background-size:{sz} {sz},100% 100%,100% 100%!important;}}\n"
+                    f"background-size:{sz} {sz},100% 100%,100% 100%!important;}}"
                 )
+        chunks.append(block + "}\n")
 
     # Sidebar: frame pinned machine Controller threads (MACHINES, sticky top) and other pinned threads (PINNED)
     ctrl_ids = config.get("machineThreadIds", []) if features["machines"] else []

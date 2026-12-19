@@ -52,7 +52,7 @@ and [examples/config.example.json](examples/config.example.json) for a working c
 ## Notes
 
 - T3 Code rejects theme CSS of 100,000 characters or more. The build prints the size;
-  around 30 projects fit.
+  about 35 projects with icons fit.
 - `t3 theme set` applies to the desktop app on the machine you run it on and the web app it
   serves. Run it on each machine. The mobile app does not use themes.
 - The CSS targets T3 Code's `data-*` attributes. A T3 Code update can rename them; when a
