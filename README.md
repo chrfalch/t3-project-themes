@@ -4,7 +4,7 @@ Per-project colors and icons for [T3 Code](https://t3.codes), as an agent skill 
 small generator. Tell your agent "make my `api-server` project green with a server icon" and
 it edits one config file and publishes the theme.
 
-![An expo/expo thread in T3 Code with the theme: Expo icon and indigo stripe in the header, the thread details as a row of chips under it, and a faded Expo chevron behind the conversation](docs/screenshot-siri-ai.png)
+![An expo/expo thread in T3 Code with the theme: project icons and tints in the sidebar with a boxed PINNED section and a pinned Working row, the Expo icon and indigo stripe in the header, the thread details as a row of chips under it, and a faded Expo chevron behind the conversation](docs/screenshot-siri-ai.png)
 
 What the theme does:
 
