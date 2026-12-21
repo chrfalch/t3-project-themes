@@ -110,6 +110,10 @@ To remove a section, delete it from `sections`; its threads go back into PINNED.
 - Details subheader: `order:-1` inside `[data-chat-canvas]`, `--chat-lane-inset-end:0` when
   no inline preview is open, wrappers flattened with `display:contents` so chips wrap
   flush-left, every chip a fixed `--dch` (25px) tall, `button[role="switch"]` excluded.
+  T3 Code switches the card to a click-only popover when the chat canvas is too narrow, judged by
+  two hidden probes in `[data-chat-canvas]`: one with `min-w-[40rem]` (the chat's minimum width)
+  and one with `w-(--thread-details-panel-width)` (the card's width). The subheader sets them to
+  `min-width:0` and `width:1px`, so the bar stays visible at any window width.
 - Native CSS nesting (`&`) and `:is()` are used to stay under the size cap.
 
 Hooks used: `data-chat-column`, `data-chat-header`, `data-chat-canvas`, `data-workspace-area`,

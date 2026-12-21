@@ -17,6 +17,7 @@ What the theme does:
   threads in a **PINNED** box, and running threads in a **Working** box that stays at the bottom.
 - **Details subheader (optional).** The thread details card moves from its own right-hand
   column into a wrapping row of chips under the chat header, which gives the chat more width.
+  It stays visible in narrow windows too, where T3 Code would otherwise hide it behind a button.
 
 ## Install
 

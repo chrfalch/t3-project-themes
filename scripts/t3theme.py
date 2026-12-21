@@ -597,6 +597,10 @@ def build(config: dict, base_dir: str) -> str:
     d_aside = 'aside[data-thread-details-panel="inline"]'
     details_subheader = (
         f'[data-chat-canvas]:has(>{d_aside}):not(:has([data-preview-panel-mode="inline"])){{--chat-lane-inset-end:0px!important;}}\n'
+        # T3 picks inline vs popover from two hidden probes in the chat canvas: the chat's min width (40rem) and the
+        # card's width. As a subheader the card takes no width, so shrink both and the card stays inline when narrow.
+        '[data-chat-canvas]>[aria-hidden="true"][class*="min-w-[40rem]"]{min-width:0!important;}\n'
+        '[data-chat-canvas]>[aria-hidden="true"][class*="w-(--thread-details-panel-width)"]{width:1px!important;}\n'
         f"{d_aside}{{\n"
         "  order:-1!important;position:relative!important;top:auto!important;right:auto!important;left:auto!important;"
         "width:100%!important;max-width:none!important;max-height:none!important;flex:none!important;z-index:15!important;"
